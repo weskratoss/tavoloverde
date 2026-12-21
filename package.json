@@ -1,6 +1,6 @@
 {
   "name": "tavolo-verde",
-  "version": "4.0.0-beta.1",
+  "version": "4.0.1",
   "description": "Tavolo Verde \u2013 giochi di carte online con stanze a codice e chat: Briscola, Tressette, Scopa, Hearts, Scala 40, Burraco, UNO!, Lost Cities",
   "main": "server.js",
   "scripts": {
