@@ -87,8 +87,8 @@ module.exports = {
     const left = g.hands[seat].length;
     if (left === 1 && !g.safe[seat]) {
       // non ha detto UNO!: ha pochi secondi per rimediare, poi pesca 2 carte (penalità automatica)
-      g.vuln = seat; g.vulnUntil = Date.now() + (ctx.unoGrace || UNO_GRACE);
-      ctx.later(() => {
+      g.vuln = seat; const handToken = g.hands; g.vulnUntil = Date.now() + (ctx.unoGrace || UNO_GRACE);
+      ctx.later(() => { if (g.hands !== handToken) return;
         if (g.vuln === seat) g.vuln = null;
         if (g.state !== 'play' || g.hands[seat].length !== 1 || g.safe[seat]) return;
         draw(g, seat, 2); g.pen = { seat, by: null, n: ++g.actN };
