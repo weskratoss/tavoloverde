@@ -58,7 +58,7 @@
   document.body.appendChild(root);
   const sheet = root.querySelector('.sheet'), pill = root.querySelector('.pill');
   const audio = new Audio(); audio.preload = 'metadata';
-  let query = "";
+  let query = ''; let favs=LS.get('tv_music_favs',[]), onlyFav=false;
     let cats = [], loaded = false, cat = LS.get('tv_mcat2', '*'), list = [], cur = null, shuffle = LS.get('tv_mshuf2', false), repeat = LS.get('tv_mrep', 'all'), dragging = false;
   audio.volume = LS.get('tv_mvol2', 0.7);
   const saved = LS.get('tv_mpos', null);
@@ -88,8 +88,8 @@
     const total = cats.reduce((a, c) => a + c.tracks.length, 0);
     sheet.innerHTML = `<div class="head"><h3>🎵 ${t('mus.title')}</h3><button type="button" class="x" data-m="close" aria-label="${t('close')}">✕</button></div>
       ${cats.length ? `<div class="cats">${[['*', total], ...cats.map(c => [c.name, c.tracks.length])].map(([n, k]) => `<button type="button" data-cat="${esc(n)}" class="${n === cat ? 'on' : ''}">${esc(catName(n))} · ${k}</button>`).join('')}</div>` : ''}
-      <input class="music-search" type="search" placeholder="${TV.getLang()==='it'?'Cerca brano':'Search tracks'}" aria-label="Search tracks" value="${esc(query)}"><div class="list">${list.length ? list.map((tr, i) => { const on = cur && tr.url === cur.url;
-        return `<button type="button" class="tr ${on ? 'on' : ''}" data-i="${i}" ${tr.title.toLowerCase().includes(query.toLowerCase())?'':'hidden'}><span class="n">${on && !audio.paused ? '<span class="eq"><i></i><i></i><i></i></span>' : i + 1}</span><span class="tt">${esc(tr.title)}</span>${cat === '*' ? `<span class="c">${esc(catName(tr.cat))}</span>` : ''}</button>`; }).join('')
+      <div class="ctrl"><button type="button" data-m="back10" aria-label="-10 seconds">−10</button><button type="button" data-m="fav" aria-label="Favorite">${cur&&favs.includes(cur.url)?'★':'☆'}</button><button type="button" data-m="filterFav" class="${onlyFav?'on':''}" aria-label="Favorites">♥</button><button type="button" data-m="forward10" aria-label="+10 seconds">+10</button></div><input class="music-search" type="search" placeholder="${TV.getLang()==='it'?'Cerca brano':'Search tracks'}" aria-label="Search tracks" value="${esc(query)}"><div class="list">${list.length ? list.map((tr, i) => { const on = cur && tr.url === cur.url;
+        return `<button type="button" class="tr ${on ? 'on' : ''}" data-i="${i}" ${tr.title.toLowerCase().includes(query.toLowerCase())&&(!onlyFav||favs.includes(tr.url))?'':'hidden'}><span class="n">${on && !audio.paused ? '<span class="eq"><i></i><i></i><i></i></span>' : i + 1}</span><span class="tt">${esc(tr.title)}</span>${cat === '*' ? `<span class="c">${esc(catName(tr.cat))}</span>` : ''}</button>`; }).join('')
         : `<div class="empty">${loaded ? t('mus.none') : '…'}</div>`}</div>
       <div class="now"><b>${cur ? esc(cur.title) : t('mus.pick')}</b><small>${cur ? esc(catName(cur.cat)) : ''}</small></div>
       <div class="seek"><span class="ct">${fmt(audio.currentTime)}</span><input type="range" class="pos" min="0" max="${audio.duration || 0}" step="0.1" value="${audio.currentTime}" aria-label="seek" ${cur ? '' : 'disabled'}><span class="dt">${fmt(audio.duration)}</span></div>
@@ -131,12 +131,12 @@
     const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; LS.set('tv_mcat2', cat); buildList(); return drawSheet(); }
     const tr = e.target.closest('[data-i]'); if (tr) return play(list[+tr.dataset.i]);
     const m = e.target.closest('[data-m]'); if (!m) return;
-    ({ close: () => { sheet.hidden = true; }, play: toggle, next: () => next(false), prev,
+    ({ back10:()=>{if(cur) audio.currentTime=Math.max(0,audio.currentTime-10)}, forward10:()=>{if(cur&&Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,audio.currentTime+10)}, fav:()=>{if(cur){favs=favs.includes(cur.url)?favs.filter(x=>x!==cur.url):[...favs,cur.url];LS.set('tv_music_favs',favs);drawSheet()}},filterFav:()=>{onlyFav=!onlyFav;drawSheet()}, close: () => { sheet.hidden = true; }, play: toggle, next: () => next(false), prev,
        shuf: () => { shuffle = !shuffle; LS.set('tv_mshuf2', shuffle); drawSheet(); },
        rep: () => { repeat = repeat === 'all' ? 'one' : repeat === 'one' ? 'off' : 'all'; LS.set('tv_mrep', repeat); drawSheet(); } })[m.dataset.m]();
   });
   sheet.addEventListener('input', e => {
-    if(e.target.classList.contains('music-search')){ query=e.target.value; sheet.querySelectorAll('[data-i]').forEach(b=>b.hidden=!list[+b.dataset.i].title.toLowerCase().includes(query.toLowerCase())); return; }
+    if(e.target.classList.contains('music-search')){ query=e.target.value; sheet.querySelectorAll('[data-i]').forEach(b=>b.hidden=!list[+b.dataset.i].title.toLowerCase().includes(query.toLowerCase())||(onlyFav&&!favs.includes(list[+b.dataset.i].url))); return; }
       if (e.target.classList.contains('pos')) { dragging = true; paintRange(); }
     if (e.target.classList.contains('vol-r')) { audio.volume = +e.target.value; LS.set('tv_mvol2', audio.volume); paintRange(); }
   });

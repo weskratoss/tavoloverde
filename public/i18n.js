@@ -170,6 +170,8 @@
   });
   Object.assign(IT,{pace:'Ritmo', 'pace.0':'Rapida','pace.1':'Normale','pace.2':'Relax','e.unoPending':'Dichiara UNO! prima di giocare l’ultima carta'});
     Object.assign(EN,{pace:'Pace','pace.0':'Fast','pace.1':'Normal','pace.2':'Relax','e.unoPending':'Call UNO before playing your last card'});
+    Object.assign(IT,{soloPlay:'Gioca contro il computer',quickPlay:'Partita rapida',favoriteGames:'Preferiti',tableTheme:'Colore del tavolo',cardSize:'Dimensioni carte',animationMode:'Animazioni','pref.green':'Verde','pref.blue':'Blu','pref.wine':'Bordeaux','pref.normal':'Standard','pref.large':'Grandi','pref.full':'Complete','pref.reduced':'Ridotte'});
+    Object.assign(EN,{soloPlay:'Play against computer',quickPlay:'Quick game',favoriteGames:'Favorites',tableTheme:'Table color',cardSize:'Card size',animationMode:'Animations','pref.green':'Green','pref.blue':'Blue','pref.wine':'Burgundy','pref.normal':'Standard','pref.large':'Large','pref.full':'Full','pref.reduced':'Reduced'});
     const DICT = { it: IT, en: EN };
   let lang = localStorage.getItem('tv_lang') || ((navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en');
   if (!DICT[lang]) lang = 'it';

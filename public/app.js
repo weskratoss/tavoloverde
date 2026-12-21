@@ -1,6 +1,9 @@
 /* Tavolo Verde – client: home, sala, chat, connessione */
 (function () {
   const { t } = TV;
+    const pref = (()=>{try{return JSON.parse(localStorage.getItem('tv_preferences')||'{}')}catch{return {}}})();
+    function applyPrefs(){document.documentElement.dataset.felt=pref.felt||'green';document.documentElement.dataset.cards=pref.cards||'normal';document.documentElement.dataset.motion=pref.motion||'full';}
+    applyPrefs();
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const GAME_META = {
@@ -34,7 +37,8 @@
       toggle() { on = !on; localStorage.setItem('tv_sfx', on ? '1' : '0'); return on; }, get on() { return on; }
     };
   })();
-  let lobbyCat = 'all', wasMyTurn = false;
+  let favorites = JSON.parse(localStorage.getItem('tv_favorite_games')||'[]'), solo=false;
+    let lobbyCat = 'all', wasMyTurn = false;
   function cover(g, big) {
     const m = GAME_META[g];
     return `<div class="cover ${big ? 'big' : ''}" style="--c1:${m.c1};--c2:${m.c2}"><span class="cv-em">${m.em}</span>
@@ -113,7 +117,7 @@
       <div class="panel">
         <div class="field"><label for="nm">${t('yourName')}</label>
           <input id="nm" maxlength="20" value="${name}" placeholder="${t('namePh')}" autocomplete="nickname"></div>
-        <button type="button" id="create" class="btn-block">✨ ${t('create')}</button>
+        <button type="button" id="create" class="btn-block">✨ ${t('create')}</button><button type="button" id="solo" class="sec btn-block" style="margin-top:.6rem">🤖 ${t('soloPlay')}</button>
         <div class="divider">${t('haveCode')}</div>
         <div class="row"><input id="code" class="code" maxlength="5" placeholder="${t('codePh')}" value="${esc(q)}" autocapitalize="characters" autocomplete="off">
           <button type="button" class="sec" id="join">${t('join')} →</button></div>
@@ -121,7 +125,8 @@
       <div class="foot"><span>🃏 ${t('foot1')}</span><span>🔒 ${t('foot2')}</span><span>💬 ${t('foot3')}</span></div>
     </div>`;
   }
-  async function doCreate() {
+  async function doCreate(isSolo=false) {
+      solo=isSolo;
     const name = $('#nm').value.trim(); if (!name) return toast(t('e.name'));
     localStorage.setItem('tv_name', name);
     const r = await post('/api/create', { name, pid }); if (r.err) return toast(t(r.err)); connect(r.code);
@@ -152,10 +157,10 @@
     const host = isHost(), cat = S.catalog.find(c => c.id === S.game), m = GAME_META[S.game];
     const seatsLabel = g => { const [a, b] = SEATS[g]; return a === b ? a : a + '–' + b; };
     // 1) scelta del gioco (solo host)
-    const tabs = [['all', '✨ ' + t('allGames')], ['it', '🪙 ' + t('tabIt')], ['fr', '♠️ ' + t('tabFr')], ['fun', '🎉 ' + t('tabFun')]];
-    const picker = host ? `<section class="picker"><div class="pk-head"><h3>🎲 ${t('pickGame')}</h3>
+    const tabs = [['all', '✨ ' + t('allGames')], ['it', '🪙 ' + t('tabIt')], ['fr', '♠️ ' + t('tabFr')], ['fun', '🎉 ' + t('tabFun')], ['fav','★ '+t('favoriteGames')]];
+    const picker = host ? `<section class="picker"><div class="stepcap">01 · ${t('pickGame')}</div><div class="pk-head"><h3>🎲 ${t('pickGame')}</h3>
         <div class="tabs">${tabs.map(([k, l]) => `<button type="button" class="${lobbyCat === k ? 'on' : ''}" data-ltab="${k}">${l}</button>`).join('')}</div></div>
-      <div class="gtiles">${ORDER.filter(g => lobbyCat === 'all' || GAME_META[g].cat === lobbyCat).map(g => {
+      <div class="gtiles">${ORDER.filter(g => lobbyCat === 'all' || (lobbyCat==='fav'?favorites.includes(g):GAME_META[g].cat === lobbyCat)).map(g => {
         const c = S.catalog.find(x => x.id === g);
         return `<button type="button" class="gtile ${g === S.game ? 'on' : ''}" data-pick="${g}">${cover(g)}
           <div class="gt-body"><b>${t('g.' + g)}</b><small>${t('d.' + g)}</small>
@@ -165,7 +170,7 @@
     const optsHtml = cat.opts.map(o => `<div class="opts"><span class="tiny">${t('opt.' + o.id)}</span>${o.vals.map(v =>
       `<button type="button" class="chip ${S.opts[o.id] === v ? 'on' : ''}" ${host ? `data-opt="${o.id}" data-v="${v}"` : 'disabled'}>${optLabel(o.id, v)}</button>`).join('')}</div>`).join('');
     const hero = `<section class="panel gamehero">${cover(S.game, true)}<div class="gh-body">
-        <div class="gh-cat">${t('cat.' + m.cat)}</div><h2>${t('g.' + S.game)}</h2><p class="muted">${t('d.' + S.game)}</p>
+        <div class="stepcap">02 · ${t('settings')}</div><div class="gh-cat">${t('cat.' + m.cat)}</div><h2>${t('g.' + S.game)} <button type="button" class="chip" data-favgame aria-pressed="${favorites.includes(S.game)}">${favorites.includes(S.game)?'★':'☆'}</button></h2><p class="muted">${t('d.' + S.game)}</p>
         <div class="opts"><span class="tiny">${t('numPlayers')}</span>${cat.seats.map(n => `<button type="button" class="chip ${S.n === n ? 'on' : ''}" ${host ? `data-n="${n}"` : 'disabled'}>${n}${n === 2 && S.game === 'hearts' ? ' · 1 vs 1' : ''}${n === 4 && cat.teams ? ' · 2 vs 2' : ''}</button>`).join('')}</div>
         ${optsHtml}<div class="opts"><span class="tiny">${t('pace')}</span>${[0,1,2].map(v=>`<button type="button" class="chip ${S.pace===v?'on':''}" ${host?`data-pace="${v}"`:'disabled'}>${t('pace.'+v)}</button>`).join('')}</div>
         <details><summary>📖 ${t('rules')}</summary><ul class="rules">${t('r.' + S.game)}</ul></details></div></section>`;
@@ -191,10 +196,10 @@
       return `<div class="lseat ${team} ${me ? 'me' : ''}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%">${avatar}<div class="ln">${name}</div>${btns}</div>`;
     }).join('');
     const spect = S.players.filter(p => p.seat < 0);
-    const tableBox = `<section class="panel seatpanel"><h3>🪑 ${t('tableTitle')} <small class="muted">· ${t('seatsN', { n })}</small></h3>
+    const tableBox = `<section class="panel seatpanel"><div class="stepcap">03 · ${t('tableTitle')}</div><h3>🪑 ${t('tableTitle')} <small class="muted">· ${t('seatsN', { n })}</small></h3>
       <div class="ltable"><div class="lfelt"><div class="lf-in"><span class="lf-em">${m.em}</span><b>${t('g.' + S.game)}</b>
         <small>${filled === n ? '✅ ' + t('ready') : t('missing', { k: n - filled })}</small></div></div>${chairs}</div>
-      ${host ? `<div class="startbar"><button type="button" class="sec" data-act="fillBots">🤖 ${t('fillBots')}</button>
+      ${host ? `<div class="startbar">${solo?`<button type="button" class="hot" data-quick>▶ ${t('quickPlay')}</button>`:''}<button type="button" class="sec" data-act="fillBots">🤖 ${t('fillBots')}</button>
         <button type="button" class="hot big" data-act="start" ${filled === n ? '' : 'disabled'}>▶ ${t('start')}</button></div>` : `<p class="waithost">⏳ ${t('waitHost')}</p>`}
       ${spect.length ? `<p class="tiny muted">👀 ${t('spectators')}: ${spect.map(p => esc(p.name)).join(', ')}</p>` : ''}
       <p class="tiny muted">🏆 ${t('wins')}: ${S.seats.map((x, i) => x ? esc(x.name) + ' ' + (S.wins[i] || 0) : '').filter(Boolean).join(' · ')}</p></section>`;
@@ -262,14 +267,17 @@
     const unread = S.chat.filter(m => m.n > seenChat && !m.sys && m.pid !== pid).length;
     $('#badge').textContent = unread; $('#badge').classList.toggle('hidden', !unread || chatOpen);
   }
-  $('#chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; $('#chat').classList.toggle('hidden', !chatOpen); if (chatOpen) { $('#msgs').scrollTop = 1e9; $('#chatIn').focus(); } renderChat(); });
+  $('#prefsBtn').addEventListener('click',()=>{const d=document.createElement('dialog');d.className='panel prefs';d.innerHTML=`<h2>${t('settings')}</h2>${[['felt','tableTheme',['green','blue','wine']],['cards','cardSize',['normal','large']],['motion','animationMode',['full','reduced']]].map(([k,l,vs])=>`<label>${t(l)}<select data-pref="${k}">${vs.map(v=>`<option value="${v}" ${(pref[k]||vs[0])===v?'selected':''}>${t('pref.'+v)}</option>`).join('')}</select></label>`).join('')}<button type="button">${t('close')}</button>`;document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.onchange=e=>{if(e.target.dataset.pref){pref[e.target.dataset.pref]=e.target.value;localStorage.setItem('tv_preferences',JSON.stringify(pref));applyPrefs();}};d.showModal();});
+    $('#chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; $('#chat').classList.toggle('hidden', !chatOpen); if (chatOpen) { $('#msgs').scrollTop = 1e9; $('#chatIn').focus(); } renderChat(); });
   $('#chatForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#chatIn').value.trim(); if (!v) return; $('#chatIn').value = ''; act('chat', { text: v }); });
 
   /* ---------- clic ---------- */
   document.addEventListener('click', async e => {
     const lb = e.target.closest('#lang button'); if (lb) { TV.setLang(lb.dataset.lang); return; }
     if (e.target.closest('#sfxBtn')) { SFX.toggle(); SFX.play('deal'); return render(); }
-    const pace = e.target.closest('[data-pace]'); if(pace) return act('settings',{pace:+pace.dataset.pace});
+    if(e.target.closest('[data-favgame]')){favorites=favorites.includes(S.game)?favorites.filter(x=>x!==S.game):[...favorites,S.game];localStorage.setItem('tv_favorite_games',JSON.stringify(favorites));return render();}
+      if(e.target.closest('[data-quick]')){if(await act('fillBots'))await act('start');return;}
+      const pace = e.target.closest('[data-pace]'); if(pace) return act('settings',{pace:+pace.dataset.pace});
       const lt = e.target.closest('[data-ltab]'); if (lt) { lobbyCat = lt.dataset.ltab; return render(); }
     const el = e.target.closest('[data-act],[data-seat],[data-bot],[data-unbot],[data-pick],[data-n],[data-opt],[data-rules]');
     if (el && $('#app').contains(el) || (el && el.dataset.act === 'closeRules')) {
@@ -297,12 +305,13 @@
       TV.GAMEUI[S.game].click(e, { S, ui: UI.game, move, act, esc, t, toast, rerender: render, pid, host: isHost() });
     }
     if (!S) {
-      if (e.target.closest('#create')) doCreate();
+      if (e.target.closest('#create')) doCreate(); if(e.target.closest('#solo')) doCreate(true);
       if (e.target.closest('#join')) doJoin();
     }
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !S) { if (e.target.id === 'code') doJoin(); else if (e.target.id === 'nm') { ($('#code').value.trim() ? doJoin() : doCreate()); } }
+    if ((e.key==='Enter'||e.key===' ') && e.target.matches('.hand [role=button]')){e.preventDefault();e.target.click();return;}
+      if (e.key === 'Enter' && !S) { if (e.target.id === 'code') doJoin(); else if (e.target.id === 'nm') { ($('#code').value.trim() ? doJoin() : doCreate()); } }
     if (e.key === 'Escape' && rulesFor) { rulesFor = null; render(); }
   });
   window.addEventListener('langchange', () => { render(); lastChatKey = ''; renderChat(); });

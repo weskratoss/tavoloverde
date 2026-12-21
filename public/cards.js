@@ -45,7 +45,7 @@
     if (!c) return `<div class="card back${o.sm ? ' sm' : ''}${o.xs ? ' xs' : ''}"></div>`;
     const x = inner(c);
     const cls = ['card', x.cls, o.sm && 'sm', o.xs && 'xs', o.sel && 'sel', o.dim && 'dim', o.play && 'playable', o.extra].filter(Boolean).join(' ');
-    return `<div class="${cls}" data-card="${c}"${o.attr || ''}>${x.html}</div>`;
+    return `<div class="${cls}" data-card="${c}"${o.play?` role="button" tabindex="0" aria-label="${label(c)}" aria-pressed="${!!o.sel}"`: ''}${o.attr || ''}>${x.html}</div>`;
   }
   const back = (o = {}) => `<div class="card back ${o.kind || ''}${o.sm ? ' sm' : ''}${o.xs ? ' xs' : ''}"></div>`;
   function label(c) {   // nome leggibile per i messaggi

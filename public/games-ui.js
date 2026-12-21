@@ -78,7 +78,7 @@
     return s === S.mySeat ? { left: r.left + r.width / 2 - 20, top: r.top + 10, width: 40, height: 40 } : r;
   }
   function ghost(c, from, to, o = {}) {
-    if (!from || !to) return;
+    if (!from || !to || document.documentElement.dataset.motion==='reduced' || matchMedia('(prefers-reduced-motion:reduce)').matches) {if(o.done)o.done();return;}
     const d = document.createElement('div'); d.className = 'flyer';
     d.innerHTML = c ? card(c) : back(); const el = d.firstElementChild; el.style.setProperty('--w', from.width + 'px');
     d.style.left = from.left + 'px'; d.style.top = from.top + 'px';
@@ -90,7 +90,7 @@
     a.onfinish = () => { d.remove(); if (o.done) o.done(); };
   }
   function arriveFrom(el, from, delay) {   // una carta appena comparsa arriva dal punto "from"
-    if (!el || !from) return;
+    if (!el || !from || document.documentElement.dataset.motion==='reduced' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     const r = el.getBoundingClientRect();
     const dx = from.left + from.width / 2 - (r.left + r.width / 2), dy = from.top + from.height / 2 - (r.top + r.height / 2);
     el.classList.remove('fresh');
